@@ -59,6 +59,10 @@ services:
       ECONOMY_URL: http://economy:8001
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-deepseek}
+      SRT_BASE_URL: ${SRT_BASE_URL:-}
+      SRT_MODEL: ${SRT_MODEL:-}
+      SRT_API_KEY: ${SRT_API_KEY:-}
       CELERY_WORKER_QUEUE: short
     depends_on: [redis, db, pipeline, economy]
     restart: unless-stopped
@@ -75,6 +79,10 @@ services:
       ECONOMY_URL: http://economy:8001
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-deepseek}
+      SRT_BASE_URL: ${SRT_BASE_URL:-}
+      SRT_MODEL: ${SRT_MODEL:-}
+      SRT_API_KEY: ${SRT_API_KEY:-}
       CELERY_WORKER_QUEUE: medium
     depends_on: [redis, db, pipeline, economy]
     restart: unless-stopped
@@ -91,6 +99,10 @@ services:
       ECONOMY_URL: http://economy:8001
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-deepseek}
+      SRT_BASE_URL: ${SRT_BASE_URL:-}
+      SRT_MODEL: ${SRT_MODEL:-}
+      SRT_API_KEY: ${SRT_API_KEY:-}
       CELERY_WORKER_QUEUE: long
     depends_on: [redis, db, pipeline, economy]
     restart: unless-stopped
@@ -107,6 +119,10 @@ services:
       ECONOMY_URL: http://economy:8001
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      TRANSLATION_PROVIDER: ${TRANSLATION_PROVIDER:-deepseek}
+      SRT_BASE_URL: ${SRT_BASE_URL:-}
+      SRT_MODEL: ${SRT_MODEL:-}
+      SRT_API_KEY: ${SRT_API_KEY:-}
       CELERY_WORKER_QUEUE: xlong
     depends_on: [redis, db, pipeline, economy]
     restart: unless-stopped

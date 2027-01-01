@@ -173,6 +173,30 @@ uvicorn backend.main:app --reload --port 8000
 
 ---
 
+### Use a Chat Completions server for subtitles
+
+Set these variables on the translation workers and recreate them. Use the API base
+including its prefix. Subvox appends `/chat/completions` once.
+
+```bash
+export TRANSLATION_PROVIDER=openai_compat
+export SRT_BASE_URL=http://127.0.0.1:11434/v1
+export SRT_MODEL=qwen2.5:3b
+```
+
+This example assumes Ollama is running in the worker's network namespace with the
+model already installed. In Docker, loopback belongs to the container. Use HTTPS
+outside loopback. For a hosted example, an existing Deftrouter user can set
+`SRT_BASE_URL=https://api.deftrouter.com/v1`, `SRT_MODEL=google-gemini-3-5-flash`
+and supply a dedicated `SRT_API_KEY` through the worker environment.
+
+Both short subtitles and chunks go to this server. Only send material you can share
+with it. A failed translation keeps the original subtitles for that chunk. There is
+no automatic provider switch. Hosted requests can incur charges outside the
+DeepSeek cost estimate. Transcription and summaries keep their existing settings.
+To revert, remove these four variables and restart the workers. Check `config.yaml`
+for overriding lowercase keys first.
+
 ## 📡 API
 
 | Route | Method | Description |

@@ -129,7 +129,10 @@ class Settings:
     DEEPSEEK_API_KEY: Optional[str] = _get("deepseek_api_key") or None
 
     # ── Ollama (local translation) ──────────────────────────────────────
-    TRANSLATION_PROVIDER: str = _get("translation_provider", "deepseek")  # deepseek | ollama
+    TRANSLATION_PROVIDER: str = _get("translation_provider", "deepseek")  # deepseek | ollama | openai_compat
+    SRT_BASE_URL: str = _get("srt_base_url")
+    SRT_MODEL: str = _get("srt_model")
+    SRT_API_KEY: str = _get("srt_api_key")
     OLLAMA_URL: str = _get("ollama_url", "http://localhost:11434")
     OLLAMA_MODEL: str = _get("ollama_model", "qwen2.5:3b")
     OLLAMA_TIMEOUT: float = _get_float("ollama_timeout", 300.0)

@@ -4,6 +4,7 @@ Extrait depuis conflict-map : uniquement la partie traduction SRT + résumé.
 OSINT / géocodage / citations supprimés.
 """
 
+import hashlib
 import json
 import re
 import os
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 from core.config import settings
+from core.srt_compat import chat_url, request_translation
 from core.logging_setup import get_logger
 from core.llm.prompts import (
     SUMMARY_SYSTEM_PROMPT,
@@ -968,7 +970,7 @@ async def translate_srt(
     user_id: str = "",
 ) -> str | None:
     """
-    Traduit un contenu SRT via DeepSeek V3.
+    Traduit un contenu SRT via le fournisseur configuré.
     Gère le chunking et la fusion avec détection d'échec.
     Restaure les timestamps originaux après traduction pour éviter la corruption.
     """
@@ -978,11 +980,26 @@ async def translate_srt(
     src_name = SUBTITLE_LANG_NAMES.get(source_lang, source_lang)
     tgt_name = SUBTITLE_LANG_NAMES.get(target_lang, target_lang)
 
-    cache_key = f"srt_{source_lang}_{target_lang}_{srt_content[:80]}"
+    custom = settings.TRANSLATION_PROVIDER == "openai_compat"
+    url, model = DEEPSEEK_URL, PRIMARY_MODEL
+    if custom:
+        try:
+            url = chat_url(settings.SRT_BASE_URL)
+        except ValueError:
+            logger.warning("SRT_BASE_URL invalide")
+            return None
+        model = settings.SRT_MODEL.strip()
+        if not model:
+            logger.warning("SRT_MODEL manquant")
+            return None
+
+    # Deux vidéos peuvent commencer par le même générique. Aucun texte ni clé dans les logs.
+    identity = [custom, url, model, user_id, source_lang, target_lang, srt_content]
+    cache_key = "srt_" + hashlib.sha256(json.dumps(identity).encode()).hexdigest()
     cached = await _from_cache(cache_key)
     if cached is not None:
         logger.info(
-            f"OpenRouter SRT cache HIT {source_lang}→{target_lang}",
+            f"SRT cache HIT {source_lang}→{target_lang}",
             extra={"src": source_lang, "tgt": target_lang},
         )
         return cached
@@ -1019,18 +1036,20 @@ async def translate_srt(
         },
     ]
 
-    content, tokens_in, tokens_out = await call_openrouter(
-        messages,
-        model=PRIMARY_MODEL,
-        temperature=0.3,
-        max_tokens=8192,
-        cache_key=cache_key,
-        step_name="translating",
-        user_id=user_id or "anonymous",
-    )
+    if custom:
+        content = await request_translation(url, model, settings.SRT_API_KEY, messages, OPENROUTER_TIMEOUT)
+    else:
+        content, tokens_in, tokens_out = await call_openrouter(
+            messages,
+            model=PRIMARY_MODEL,
+            temperature=0.3,
+            max_tokens=8192,
+            step_name="translating",
+            user_id=user_id or "anonymous",
+        )
     if not content:
         logger.error(
-            f"OpenRouter SRT translation failed {source_lang}→{target_lang}",
+            f"SRT translation failed {source_lang}→{target_lang}",
             extra={"src": source_lang, "tgt": target_lang},
         )
         return None
@@ -1038,7 +1057,7 @@ async def translate_srt(
     # Vérifier que le résultat ressemble à un SRT valide
     if " --> " not in content and "\n00:" not in content:
         logger.warning(
-            f"OpenRouter SRT {source_lang}→{target_lang} : résultat ne ressemble pas à un SRT, "
+            f"SRT {source_lang}→{target_lang} : résultat ne ressemble pas à un SRT, "
             f"utilisation du fallback",
             extra={"src": source_lang, "tgt": target_lang},
         )
@@ -1057,15 +1076,22 @@ async def translate_srt(
     ratio = translated_block_count / max(original_block_count, 1)
     if ratio < 0.95:
         logger.warning(
-            f"OpenRouter SRT {source_lang}→{target_lang} : "
+            f"SRT {source_lang}→{target_lang} : "
             f"trop de blocs après restauration ({translated_block_count}/{original_block_count}), fallback",
             extra={"src": source_lang, "tgt": target_lang},
         )
         return srt_content
 
+    if custom:
+        # Ne pas appliquer les tarifs DeepSeek à un autre serveur.
+        if translated_block_count != original_block_count:
+            return None
+        await _to_cache(cache_key, content)
+        return content
+
     cost = _estimate_cost(PRIMARY_MODEL, tokens_in, tokens_out)
     logger.info(
-        f"OpenRouter SRT translation OK: {source_lang}→{target_lang} — "
+        f"SRT translation OK: {source_lang}→{target_lang} — "
         f"{tokens_in}+{tokens_out} tokens → ${cost:.6f} ({len(content)} chars, {translated_block_count} blocs)",
         extra={
             "src": source_lang,
