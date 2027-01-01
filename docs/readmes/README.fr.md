@@ -177,6 +177,31 @@ uvicorn backend.main:app --reload --port 8000
 
 ---
 
+### Traduire les sous-titres via une API Chat Completions
+
+Définissez ces variables sur les workers de traduction puis recréez-les.
+Subvox ajoute `/chat/completions` à l’adresse de base.
+
+```bash
+export TRANSLATION_PROVIDER=openai_compat
+export SRT_BASE_URL=http://127.0.0.1:11434/v1
+export SRT_MODEL=qwen2.5:3b
+```
+
+Cet exemple suppose qu’Ollama et le modèle sont disponibles dans le même
+environnement réseau que le worker. Dans Docker, `127.0.0.1` désigne le conteneur.
+Hors boucle locale, utilisez HTTPS. Si vous utilisez déjà Deftrouter, indiquez
+`SRT_BASE_URL=https://api.deftrouter.com/v1`, `SRT_MODEL=google-gemini-3-5-flash`
+et fournissez une clé dédiée via `SRT_API_KEY` dans l’environnement du worker.
+
+Les fichiers courts et les morceaux de fichiers longs sont envoyés à ce serveur.
+Vérifiez que vous pouvez lui confier leur contenu. En cas d’échec, le morceau
+original est conservé sans bascule automatique vers un autre fournisseur. Les
+appels hébergés peuvent être payants et sont exclus de l’estimation DeepSeek.
+La transcription et les résumés conservent leur configuration. Pour revenir au
+réglage initial, retirez les quatre variables puis redémarrez les workers. Les
+clés en minuscules dans `config.yaml` ont priorité sur les variables.
+
 ## 📡 API
 
 | Route | Méthode | Description |
